@@ -1,0 +1,17 @@
+{
+  "engine": { "runId": "flow-gap", "tradingRuntime": { "moduleHostId": "BACKTESTER-001" } },
+  "closePositionsAtEnd": true,
+  "venues": [
+    { "venue": "SIM", "accountType": "cash", "startingBalances": ["10000 USDT", "0 BTC"] }
+  ],
+  "data": [
+    { "catalogPath": "./flow-gap-data/catalog", "dataKind": "bars", "candleSeries": "bx-candle:v2/SIM/BTCUSDT/hour/1/last/provider" }
+  ],
+  "strategies": [
+    {
+      "providerId": "bytex.document", "name": "Flow Gap",
+      "payload": { "documentPath": "./examples/community/animus3d-flow-gap/strategy.json", "strategyId": "FlowGap-001" }
+    }
+  ],
+  "outputDirectory": "./flow-gap-data/reports"
+}

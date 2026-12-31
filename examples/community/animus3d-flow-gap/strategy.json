@@ -1,0 +1,63 @@
+{
+  "schemaVersion": "2.0",
+  "id": "animus3d-flow-gap",
+  "name": "Flow Gap",
+  "description": "At the first close back over a short fit, require money flow to lead price strength within a coherent longer rise. Research example, long only.",
+  "instruments": [{ "ref": "btc", "marketKey": "bx-market:v2/SIM/BTCUSDT" }],
+  "candleSeriesDefinitions": [
+    { "ref": "hourly", "instrument": "btc", "step": 1, "aggregation": "hour", "priceType": "last", "source": "provider" }
+  ],
+  "parameters": [
+    { "name": "minGap", "type": "decimal", "label": "MFI minus RSI, points", "value": "5", "min": "-100", "max": "100", "step": "1" },
+    { "name": "minFit", "type": "decimal", "label": "Minimum 72h R squared", "value": "0.40", "min": "0", "max": "1", "step": "0.05" }
+  ],
+  "nodes": [
+    { "id": "bar", "type": "data.bars", "params": { "candleSeries": "hourly" } },
+    { "id": "trend", "type": "ind.linreg", "params": { "period": 72 } },
+    { "id": "local", "type": "ind.linreg", "params": { "period": 12 } },
+    { "id": "rsi", "type": "ind.rsi", "params": { "period": 14 } },
+    { "id": "mfi", "type": "ind.mfi", "params": { "period": 14 } },
+    { "id": "atr", "type": "ind.atr", "params": { "period": 14 } },
+    { "id": "gap", "type": "ind.math", "params": { "op": "subtract" } },
+    { "id": "sponsored", "type": "cond.compare", "params": { "op": "gte", "value": { "$param": "minGap" } } },
+    { "id": "uphill", "type": "cond.compare", "params": { "op": "gt", "value": "0" } },
+    { "id": "coherent", "type": "cond.compare", "params": { "op": "gte", "value": { "$param": "minFit" } } },
+    { "id": "regime", "type": "cond.all" },
+    { "id": "reclaim", "type": "cond.cross", "params": { "direction": "above", "confirm": "barClose" } },
+    { "id": "pause", "type": "risk.cooldown", "params": { "bars": 12, "afterAnyClose": false } },
+    { "id": "setup", "type": "cond.all" },
+    { "id": "enter", "type": "act.order", "params": {
+      "side": "buy", "orderType": "market", "onlyWhenFlat": true, "sizing": { "mode": "fixed", "value": "0.01" }
+    } },
+    { "id": "protect", "type": "risk.exit", "params": {
+      "stop": { "anchor": "entry", "offset": { "unit": "atr", "value": "2.5" } },
+      "target": { "unit": "r", "value": "3" },
+      "trail": { "enabled": false, "afterR": "1", "to": "breakeven", "value": "0" },
+      "timeStopBars": 96
+    } }
+  ],
+  "edges": [
+    { "from": "bar:bars", "to": "trend:bars" },
+    { "from": "bar:bars", "to": "local:bars" },
+    { "from": "bar:bars", "to": "rsi:bars" },
+    { "from": "bar:bars", "to": "mfi:bars" },
+    { "from": "bar:bars", "to": "atr:bars" },
+    { "from": "mfi:value", "to": "gap:a" },
+    { "from": "rsi:value", "to": "gap:b" },
+    { "from": "gap:value", "to": "sponsored:a" },
+    { "from": "trend:slope", "to": "uphill:a" },
+    { "from": "trend:rSquared", "to": "coherent:a" },
+    { "from": "uphill:out", "to": "regime:a" },
+    { "from": "coherent:out", "to": "regime:b" },
+    { "from": "bar:close", "to": "reclaim:value" },
+    { "from": "local:value", "to": "reclaim:reference" },
+    { "from": "reclaim:out", "to": "setup:a" },
+    { "from": "sponsored:out", "to": "setup:b" },
+    { "from": "regime:out", "to": "setup:c" },
+    { "from": "pause:ok", "to": "setup:d" },
+    { "from": "setup:out", "to": "enter:trigger" },
+    { "from": "enter:position", "to": "protect:position" },
+    { "from": "atr:value", "to": "protect:atr" }
+  ],
+  "repeat": { "enabled": true }
+}
