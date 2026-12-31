@@ -30,6 +30,7 @@ internal static class Check
         Stochastics stoch => [stoch.ValueK, stoch.ValueD],
         OnBalanceVolume obv => [obv.Value],
         AverageTrueRange atr => [atr.Value],
+        VortexIndicator vortex => [vortex.Positive, vortex.Negative],
         BollingerBands bb => [bb.Upper, bb.Middle, bb.Lower, bb.Width],
         KeltnerChannel kc => [kc.Upper, kc.Middle, kc.Lower],
         DonchianChannel dc => [dc.Upper, dc.Middle, dc.Lower],

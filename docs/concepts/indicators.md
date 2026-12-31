@@ -22,6 +22,7 @@ way Wilder defined it, so its first value is on bar 2N-1.
 | Stochastics | `Stochastics(k, d)` | `ValueK`, `ValueD` |
 | OBV | `OnBalanceVolume()` | `Value` |
 | ATR | `AverageTrueRange(period)` | `Value` |
+| VORTEX | `VortexIndicator(period = 14)` | `Positive`, `Negative` ratios; first ready after `period + 1` bars; both zero if summed true range is zero |
 | Bollinger | `BollingerBands(period, k)` | `Upper`, `Middle`, `Lower`, `Width` |
 | Keltner | `KeltnerChannel(period, k, atrPeriod)` | `Upper`, `Middle`, `Lower` |
 | Donchian | `DonchianChannel(period, excludeCurrent)` | `Upper`, `Middle`, `Lower` |
@@ -59,12 +60,26 @@ here, named for which they are:
 the longest line to fill: an Ichimoku without its cloud is not one, and a
 strategy waiting on the flag would otherwise be answered from zeroes.
 
+### Vortex: count transitions, not bars
+
+For each bar after the first, accumulate `abs(high - previousLow)` and
+`abs(low - previousHigh)` separately. Divide each sum by the sum of true
+ranges over the same `period` transitions. The range extends from the lower
+of low and previous close to the higher of high and previous close, including
+any gap. These are ratios, not percentages, and may exceed one.
+
+For example, `(high, low, close)` of `(10,8,9)`, `(12,9,11)` and `(13,10,12)`
+at period 2 give `Positive = (4+4)/(3+3)` and `Negative = (1+2)/(3+3)`.
+The first bar seeds the calculation; both values stay zero during warm-up.
+A full flat window remains initialized. `Reset()` discards the seed as well
+as all three rolling sums.
+
 ### Indicators that refuse what they cannot measure
 
-Most indicators take a price from anything. Four of these do not, and say so
+Most indicators take a price from anything. Some do not, and say so
 rather than measuring nothing:
 
-- **Ichimoku, Supertrend and the parabolic SAR** need a bar's high and low, so a
+- **Vortex, Ichimoku, Supertrend and the parabolic SAR** need a bar's high and low, so a
   single value, a quote or a trade is refused.
 - **The money flow index** needs volume, which a quote does not carry.
 - **The book imbalance** needs resting size, so a bar and a trade are refused - a
